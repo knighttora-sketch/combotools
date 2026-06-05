@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ComboMaster Pro - Filter, Split & Clean</title>
+    <style>
+        :root {
+            /* Light Mode Variables */
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --secondary: #64748b;
+            --bg: #f1f5f9;
+            --surface: #ffffff;
+            --text: #0f172a;
+            --border: #e2e8f0;
+            --radius: 12px;
+            --input-bg: #ffffff;
+        }
+
+        /* Dark Mode Variables */
+        [data-theme="dark"] {
+            --primary: #3b82f6;
+            --primary-hover: #60a5fa;
+            --secondary: #94a3b8;
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --text: #f1f5f9;
+            --border: #334155;
+            --input-bg: #0f172a;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* Header & Nav */
+        header {
+            width: 100%;
+            background: var(--surface);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            padding: 0.8rem 0;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+        }
+
+        /* LOGO STYLING */
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 102; 
+        }
+
+        .logo-img {
+            height: 35px;
+            width: auto;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--border);
+            background-color: var(--bg);
+        }
+
+        h1 { 
+            font-size: 1.1rem; 
+            margin: 0; 
+            color: var(--primary); 
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* DESKTOP NAV */
+        .desktop-nav {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        nav { 
+            display: flex; 
+            gap: 5px; 
+            background: var(--bg); 
+            padding: 5px; 
+            border-radius: 8px; 
+        }
+
+        .nav-btn {
+            border: none;
+            background: transparent;
+            padding: 8px 16px;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--secondary);
+            border-radius: 6px;
+            transition: all 0.2s;
+            font-size: 0.9rem;
+        }
+
+        .nav-btn.active {
+            background: var(--surface);
+            color: var(--primary);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        /* MOBILE MENU TOGGLE & SLIDER */
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            color: var(--text);
+            font-size: 1.5rem;
+            cursor: pointer;
+            z-index: 102;
+        }
+
+        .mobile-nav-overlay {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 250px;
+            height: 100vh;
+            background: var(--surface);
+            box-shadow: -5px 0 15px rgba(0,0,0,0.1);
+            padding: 80px 20px 20px 20px;
+            transform: translateX(100%);
+            transition: transform 0.3s ease-in-out;
+            z-index: 101;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            border-left: 1px solid var(--border);
+        }
+
+        .mobile-nav-overlay.open {
+            transform: translateX(0);
+        }
+
+        .mobile-nav-overlay .nav-btn {
+            width: 100%;
+            text-align: left;
+            padding: 15px;
+            background: var(--bg);
+            margin-bottom: 5px;
+        }
+
+        .mobile-nav-overlay .nav-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        /* Dark Mode Toggle */
+        .theme-toggle {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 8px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .theme-toggle:hover { background: var(--bg); }
+
+        /* Main Container */
+        main {
+            width: 100%;
+            max-width: 700px;
+            padding: 0 15px; 
+            margin-bottom: 50px;
+            box-sizing: border-box;
+        }
+
+        .tool-card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 20px; 
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            display: none;
+            animation: fadeIn 0.3s ease;
+            border: 1px solid var(--border);
+        }
+
+        .tool-card.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h2 { margin-top: 0; margin-bottom: 15px; font-size: 1.25rem; }
+        p.desc { color: var(--secondary); margin-bottom: 20px; font-size: 0.9rem; }
+
+        /* Shared Elements */
+        .drop-zone {
+            border: 2px dashed var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.3s;
+            background: var(--input-bg);
+            margin-bottom: 15px;
+        }
+
+        .drop-zone:hover { border-color: var(--primary); background: var(--bg); }
+
+        .form-group { margin-bottom: 15px; }
+        
+        label { display: block; font-weight: 600; margin-bottom: 8px; font-size: 0.9rem; }
+
+        input[type="text"], input[type="number"], select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background-color: var(--input-bg);
+            color: var(--text);
+            box-sizing: border-box;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-primary:disabled { background: var(--secondary); cursor: not-allowed; }
+
+        .btn-download {
+            background-color: #059669; 
+            color: white;
+            margin-top: 10px;
+            display: none;
+        }
+        .btn-download:hover { background-color: #047857; }
+
+        /* SPLIT RESULTS GRID */
+        .split-results {
+            margin-top: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 10px;
+        }
+        
+        .split-part-btn {
+            background-color: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            text-align: center;
+        }
+        .split-part-btn:hover {
+            background-color: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        /* Progress Area */
+        .progress-container {
+            margin-top: 20px;
+            display: none;
+        }
+        .progress-bar-bg {
+            width: 100%; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden;
+        }
+        .progress-bar-fill {
+            height: 100%; background: var(--primary); width: 0%; transition: width 0.2s;
+        }
+        .stats {
+            display: flex; justify-content: space-between; margin-top: 10px; font-size: 0.85rem; color: var(--secondary);
+        }
+
+        /* Checkbox Styling */
+        .checkbox-group { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+        .checkbox-label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.85rem; }
+
+        /* Toast */
+        #toast {
+            visibility: hidden; min-width: 250px; background: #333; color: #fff; text-align: center;
+            padding: 12px; border-radius: 6px; position: fixed; z-index: 1000; bottom: 30px; left: 50%;
+            transform: translateX(-50%); opacity: 0; transition: opacity 0.3s;
+        }
+        #toast.show { visibility: visible; opacity: 1; bottom: 50px; }
+        
+        .file-info { margin-top: 10px; font-weight: bold; color: var(--primary); word-break: break-all;}
+        
+        /* SVG Icon styles */
+        .icon { width: 20px; height: 20px; }
+
+        /* RESPONSIVE MEDIA QUERIES */
+        @media (max-width: 768px) {
+            .desktop-nav { display: none; } 
+            .mobile-menu-btn { display: block; } 
+            h1 { display: none; } 
+            .logo-img { height: 40px; } 
+            .tool-card { padding: 15px; }
+        }
+
+    </style>
+</head>
+<body data-theme="light">
+
+    <header>
+        <div class="header-content">
+            
+            <!-- LOGO SECTION -->
+            <div class="logo-container">
+                <!-- PASTE YOUR LOGO LINK HERE -->
+                <img src="https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/7a66c6fd-8f46-4bef-81c9-378a021b9a21/dg3avi6-fc4183a1-7090-4b7e-92bb-9fbb4ef0084d.png/v1/fit/w_750,h_868/fnaf___freddy_fazbear_logo_by_underscoreyt_dg3avi6-375w-2x.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9MTQ4MyIsInBhdGgiOiIvZi83YTY2YzZmZC04ZjQ2LTRiZWYtODFjOS0zNzhhMDIxYjlhMjEvZGczYXZpNi1mYzQxODNhMS03MDkwLTRiN2UtOTJiYi05ZmJiNGVmMDA4NGQucG5nIiwid2lkdGgiOiI8PTEyODAifV1dLCJhdWQiOlsidXJuOnNlcnZpY2U6aW1hZ2Uub3BlcmF0aW9ucyJdfQ.cqP9rBDOciC6QODO8o_8TcW-GFxzq09ueAPGyXgWgmU" alt="Logo" class="logo-img" id="site-logo">
+                <h1>ComboMaster Pro</h1>
+            </div>
+
+            <!-- DESKTOP NAVIGATION -->
+            <div class="desktop-nav">
+                <nav>
+                    <button class="nav-btn active" onclick="switchTab('filter')">Filter</button>
+                    <button class="nav-btn" onclick="switchTab('clean')">Clean</button>
+                    <button class="nav-btn" onclick="switchTab('split')">Split</button>
+                </nav>
+                <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Dark Mode">
+                    <!-- Sun Icon -->
+                    <svg id="icon-sun" class="icon" style="display:none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                    <!-- Moon Icon -->
+                    <svg id="icon-moon" class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                </button>
+            </div>
+
+            <!-- MOBILE MENU BUTTON -->
+            <button class="mobile-menu-btn" onclick="toggleMobileMenu()">☰</button>
+
+            <!-- MOBILE SLIDE-OUT MENU -->
+            <div class="mobile-nav-overlay" id="mobile-menu">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px;">
+                    <h3 style="margin:0; color:var(--text)">Menu</h3>
+                    <button onclick="toggleMobileMenu()" style="background:none; border:none; font-size:1.5rem; cursor:pointer; color:var(--text)">✕</button>
+                </div>
+                
+                <button class="nav-btn active" onclick="switchTab('filter'); toggleMobileMenu()">🔍 Filter Combolist 🐻</button>
+                <button class="nav-btn" onclick="switchTab('clean'); toggleMobileMenu()">🧹 Combo Cleaner 🐻</button>
+                <button class="nav-btn" onclick="switchTab('split'); toggleMobileMenu()">✂️ Split Text File 🐻</button>
+                
+                <hr style="width:100%; border:0; border-top:1px solid var(--border); margin: 10px 0;">
+                
+                <button class="nav-btn" onclick="toggleTheme()">🌗 Toggle Dark Mode</button>
+            </div>
+
+        </div>
+    </header>
+
+    <main>
+        <!-- TOOL 1: SEARCH & FILTER -->
+        <div id="tool-filter" class="tool-card active">
+            <h2>🔍 Filter Combolist</h2>
+            <p class="desc">Load huge files and filter by keyword using memory-safe streaming.</p>
+
+            <div class="drop-zone" id="filter-drop">
+                <div style="font-size:24px;">📂</div>
+                <strong>Click to Upload .txt</strong>
+                <div class="file-info" id="filter-file-name"></div>
+                <input type="file" id="filter-input" accept=".txt" style="display:none">
+            </div>
+
+            <div class="form-group">
+                <label>Keyword to Find</label>
+                <input type="text" id="filter-keyword" placeholder="e.g. mo.com" value="mo.com">
+            </div>
+
+            <div class="checkbox-group">
+                <label class="checkbox-label"><input type="checkbox" id="filter-dedupe" checked> Remove Duplicates</label>
+                <label class="checkbox-label"><input type="checkbox" id="filter-case" checked> Case Sensitive</label>
+            </div>
+
+            <button class="btn btn-primary" id="filter-btn" disabled>Start Processing</button>
+
+            <!-- Manual Download Button -->
+            <button class="btn btn-download" id="filter-download-btn">Download Result</button>
+
+            <div class="progress-container" id="filter-progress">
+                <div class="progress-bar-bg"><div class="progress-bar-fill" id="filter-bar"></div></div>
+                <div class="stats">
+                    <span id="filter-status">Reading...</span>
+                    <span id="filter-found">Found: 0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- TOOL 2: COMBO CLEANER -->
+        <div id="tool-clean" class="tool-card">
+            <h2>🧹 Combo Cleaner</h2>
+            <p class="desc">Converts <code>url|user:pass</code> or <code>url user:pass</code> to <code>user:pass</code> only.</p>
+
+            <div class="drop-zone" id="clean-drop">
+                <div style="font-size:24px;">📂</div>
+                <strong>Click to Upload .txt</strong>
+                <div class="file-info" id="clean-file-name"></div>
+                <input type="file" id="clean-input" accept=".txt" style="display:none">
+            </div>
+
+            <div class="checkbox-group" style="margin-bottom: 20px;">
+                <label class="checkbox-label"><input type="checkbox" id="clean-dedupe" checked> Remove Duplicates</label>
+                <label class="checkbox-label"><input type="checkbox" id="clean-pwd-only"> Password Only (Keep right of separator)</label>
+            </div>
+
+            <button class="btn btn-primary" id="clean-btn" disabled>Start Cleaning</button>
+            
+            <!-- Manual Download Button -->
+            <button class="btn btn-download" id="clean-download-btn">Download Result</button>
+
+            <div class="progress-container" id="clean-progress">
+                <div class="progress-bar-bg"><div class="progress-bar-fill" id="clean-bar"></div></div>
+                <div class="stats">
+                    <span id="clean-status">Cleaning...</span>
+                    <span id="clean-count">Cleaned: 0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- TOOL 3: FILE SPLITTER -->
+        <div id="tool-split" class="tool-card">
+            <h2>✂️ Split Text File</h2>
+            <p class="desc">Break a large file into smaller parts. Manual download buttons will appear below.</p>
+
+            <div class="drop-zone" id="split-drop">
+                <div style="font-size:24px;">📂</div>
+                <strong>Click to Upload .txt</strong>
+                <div class="file-info" id="split-file-name"></div>
+                <input type="file" id="split-input" accept=".txt" style="display:none">
+            </div>
+
+            <div class="form-group">
+                <label>Split Method</label>
+                <select id="split-method" onchange="toggleSplitInput()">
+                    <option value="lines">By Number of Lines</option>
+                    <option value="size">By File Size (MB)</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="split-input-lines">
+                <label>Lines Per File</label>
+                <input type="number" id="split-line-count" value="10000" min="100">
+            </div>
+
+            <div class="form-group" id="split-input-size" style="display:none;">
+                <label>Max Size Per File (MB)</label>
+                <input type="number" id="split-size-count" value="10" min="1" step="0.5">
+            </div>
+
+            <button class="btn btn-primary" id="split-btn" disabled>Start Splitting</button>
+
+            <!-- Download All Button -->
+            <button class="btn btn-download" id="split-download-all" style="display:none; margin-top:10px;">⬇️ Download All Parts</button>
+
+            <!-- Manual Grid Buttons -->
+            <div id="split-results-area" class="split-results"></div>
+
+            <div class="progress-container" id="split-progress">
+                <div class="progress-bar-bg"><div class="progress-bar-fill" id="split-bar"></div></div>
+                <div class="stats">
+                    <span id="split-status">Splitting...</span>
+                    <span id="split-count">Parts: 0</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="toast">Message</div>
+
+    <script>
+        // --- MOBILE MENU ---
+        function toggleMobileMenu() {
+            document.getElementById('mobile-menu').classList.toggle('open');
+        }
+
+        // --- DARK MODE ---
+        function toggleTheme() {
+            const body = document.body;
+            const current = body.getAttribute('data-theme');
+            const next = current === 'light' ? 'dark' : 'light';
+            body.setAttribute('data-theme', next);
+            
+            document.getElementById('icon-sun').style.display = next === 'dark' ? 'block' : 'none';
+            document.getElementById('icon-moon').style.display = next === 'light' ? 'block' : 'none';
+            document.getElementById('mobile-menu').classList.remove('open');
+        }
+
+        // --- GLOBAL UTILS ---
+        function showToast(msg) {
+            const t = document.getElementById("toast");
+            t.textContent = msg;
+            t.className = "show";
+            setTimeout(() => { t.className = t.className.replace("show", ""); }, 3000);
+        }
+
+        function formatSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            const btns = document.querySelectorAll('.nav-btn');
+            btns.forEach(btn => {
+                if(btn.getAttribute('onclick').includes(tab)) btn.classList.add('active');
+            });
+            document.querySelectorAll('.tool-card').forEach(c => c.classList.remove('active'));
+            document.getElementById('tool-' + tab).classList.add('active');
+        }
+
+        // --- DOWNLOAD HELPER ---
+        function triggerDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => {
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 100);
+        }
+
+        // --- FILE HANDLERS SHARED ---
+        function setupFileHandler(dropZoneId, inputId, nameId, btnId) {
+            const dropZone = document.getElementById(dropZoneId);
+            const input = document.getElementById(inputId);
+            const nameDisplay = document.getElementById(nameId);
+            const btn = document.getElementById(btnId);
+            let currentFile = null;
+
+            dropZone.addEventListener('click', () => input.click());
+            
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.style.borderColor = 'var(--primary)';
+            });
+            dropZone.addEventListener('dragleave', () => dropZone.style.borderColor = 'var(--border)');
+            
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.style.borderColor = 'var(--border)';
+                if (e.dataTransfer.files.length) processFile(e.dataTransfer.files[0]);
+            });
+
+            input.addEventListener('change', (e) => {
+                if (e.target.files.length) processFile(e.target.files[0]);
+            });
+
+            function processFile(file) {
+                if (!file.name.endsWith('.txt') && file.type !== "text/plain") {
+                    showToast("Please upload a .txt file");
+                    return;
+                }
+                currentFile = file;
+                nameDisplay.textContent = `${file.name} (${formatSize(file.size)})`;
+                btn.disabled = false;
+            }
+
+            return () => currentFile;
+        }
+
+        // --- TOOL 1: FILTER LOGIC ---
+        const getFilterFile = setupFileHandler('filter-drop', 'filter-input', 'filter-file-name', 'filter-btn');
+
+        document.getElementById('filter-btn').addEventListener('click', async () => {
+            const file = getFilterFile();
+            if (!file) return;
+
+            const keyword = document.getElementById('filter-keyword').value.trim();
+            if (!keyword) return showToast("Enter a keyword");
+
+            const btn = document.getElementById('filter-btn');
+            const progressDiv = document.getElementById('filter-progress');
+            const bar = document.getElementById('filter-bar');
+            const status = document.getElementById('filter-status');
+            const foundDisplay = document.getElementById('filter-found');
+            const downloadBtn = document.getElementById('filter-download-btn');
+
+            btn.disabled = true;
+            downloadBtn.style.display = 'none';
+            progressDiv.style.display = 'block';
+            bar.style.width = '0%';
+
+            try {
+                const uniqueLines = new Set();
+                const stream = file.stream();
+                const reader = stream.getReader();
+                const decoder = new TextDecoder();
+                let leftover = "";
+                let totalRead = 0;
+                let foundCount = 0;
+
+                const isCase = document.getElementById('filter-case').checked;
+                const isDedupe = document.getElementById('filter-dedupe').checked;
+                const target = isCase ? keyword : keyword.toLowerCase();
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    
+                    totalRead += value.length;
+                    const percent = Math.min(100, (totalRead / file.size) * 100);
+                    bar.style.width = percent + '%';
+                    status.textContent = `Processed: ${formatSize(totalRead)}`;
+
+                    const text = leftover + decoder.decode(value, { stream: true });
+                    const lines = text.split(/\r\n|\r|\n/);
+                    leftover = lines.pop(); 
+
+                    for (let line of lines) {
+                        line = line.trim();
+                        if (!line) continue;
+                        const compare = isCase ? line : line.toLowerCase();
+                        if (compare.includes(target)) {
+                            if (isDedupe) {
+                                if (!uniqueLines.has(line)) {
+                                    uniqueLines.add(line);
+                                    foundCount++;
+                                }
+                            } else {
+                                uniqueLines.add(line);
+                                foundCount++;
+                            }
+                        }
+                    }
+                    foundDisplay.textContent = `Found: ${foundCount.toLocaleString()}`;
+                }
+                
+                if (leftover.trim()) {
+                    const line = leftover.trim();
+                    if ((isCase ? line : line.toLowerCase()).includes(target)) {
+                        uniqueLines.add(line);
+                        foundCount++;
+                    }
+                }
+
+                if (foundCount > 0) {
+                    const content = Array.from(uniqueLines).join('\n');
+                    const blob = new Blob([content], { type: 'text/plain' });
+                    
+                    downloadBtn.style.display = 'flex';
+                    downloadBtn.onclick = () => triggerDownload(blob, `filtered_${keyword}.txt`);
+                    
+                    triggerDownload(blob, `filtered_${keyword}.txt`);
+                    
+                    showToast("Processing complete!");
+                } else {
+                    showToast("No matches found.");
+                }
+
+            } catch (e) {
+                console.error(e);
+                showToast("Error processing file.");
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        // --- TOOL 2: CLEAN LOGIC ---
+        const getCleanFile = setupFileHandler('clean-drop', 'clean-input', 'clean-file-name', 'clean-btn');
+
+        document.getElementById('clean-btn').addEventListener('click', async () => {
+            const file = getCleanFile();
+            if (!file) return;
+
+            const btn = document.getElementById('clean-btn');
+            const progressDiv = document.getElementById('clean-progress');
+            const bar = document.getElementById('clean-bar');
+            const status = document.getElementById('clean-status');
+            const countDisplay = document.getElementById('clean-count');
+            const downloadBtn = document.getElementById('clean-download-btn');
+
+            btn.disabled = true;
+            downloadBtn.style.display = 'none';
+            progressDiv.style.display = 'block';
+            bar.style.width = '0%';
+
+            const isDedupe = document.getElementById('clean-dedupe').checked;
+            const pwdOnly = document.getElementById('clean-pwd-only').checked;
+            const uniqueLines = new Set();
+
+            try {
+                const stream = file.stream();
+                const reader = stream.getReader();
+                const decoder = new TextDecoder();
+                let leftover = "";
+                let totalRead = 0;
+                let cleanCount = 0;
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    totalRead += value.length;
+                    const percent = Math.min(100, (totalRead / file.size) * 100);
+                    bar.style.width = percent + '%';
+                    status.textContent = `Processed: ${formatSize(totalRead)}`;
+
+                    const text = leftover + decoder.decode(value, { stream: true });
+                    const lines = text.split(/\r\n|\r|\n/);
+                    leftover = lines.pop();
+
+                    for (let line of lines) {
+                        line = line.trim();
+                        if (!line) continue;
+
+                        let cleanLine = line;
+
+                        if (line.includes('://')) {
+                            cleanLine = line.split('://')[1];
+                            const splitChars = ['|', ' ', ':'];
+                            let firstSepIndex = -1;
+                            for(let char of splitChars) {
+                                const idx = cleanLine.indexOf(char);
+                                if (idx !== -1 && (firstSepIndex === -1 || idx < firstSepIndex)) firstSepIndex = idx;
+                            }
+                            if (firstSepIndex !== -1) cleanLine = cleanLine.substring(firstSepIndex + 1);
+                            else cleanLine = line;
+                        }
+
+                        if (pwdOnly) {
+                            const parts = cleanLine.split(/[:|]/);
+                            if (parts.length > 1) cleanLine = parts[parts.length - 1].trim();
+                        }
+
+                        if (cleanLine.length > 0) {
+                            if (isDedupe) {
+                                if (!uniqueLines.has(cleanLine)) { uniqueLines.add(cleanLine); cleanCount++; }
+                            } else { uniqueLines.add(cleanLine); cleanCount++; }
+                        }
+                    }
+                    countDisplay.textContent = `Cleaned: ${cleanCount.toLocaleString()}`;
+                }
+
+                if (leftover.trim()) {
+                    let line = leftover.trim();
+                    if (line.includes('://')) line = line.split('://')[1];
+                    if (line.match(/^[a-zA-Z0-9.-]+[| :]/)) { 
+                         const m = line.match(/[| :]/);
+                         if(m) line = line.substring(m.index+1);
+                    }
+                    if (pwdOnly) {
+                        const parts = line.split(/[:|]/);
+                        if (parts.length > 1) line = parts[parts.length - 1].trim();
+                    }
+                    if (line) {
+                         if (isDedupe) {
+                             if (!uniqueLines.has(line)) { uniqueLines.add(line); cleanCount++; }
+                         } else { uniqueLines.add(line); cleanCount++; }
+                    }
+                }
+
+                if (cleanCount > 0) {
+                    const content = Array.from(uniqueLines).join('\n');
+                    const blob = new Blob([content], { type: 'text/plain' });
+
+                    downloadBtn.style.display = 'flex';
+                    downloadBtn.onclick = () => triggerDownload(blob, `cleaned_${file.name}`);
+                    
+                    triggerDownload(blob, `cleaned_${file.name}`);
+                    
+                    showToast(`Cleaned ${cleanCount} lines!`);
+                } else {
+                    showToast("Could not clean lines.");
+                }
+
+            } catch (e) {
+                console.error(e);
+                showToast("Error cleaning file.");
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        // --- TOOL 3: SPLIT LOGIC (FIXED) ---
+        function toggleSplitInput() {
+            const method = document.getElementById('split-method').value;
+            document.getElementById('split-input-lines').style.display = method === 'lines' ? 'block' : 'none';
+            document.getElementById('split-input-size').style.display = method === 'size' ? 'block' : 'none';
+        }
+
+        const getSplitFile = setupFileHandler('split-drop', 'split-input', 'split-file-name', 'split-btn');
+
+        document.getElementById('split-btn').addEventListener('click', async () => {
+            const file = getSplitFile();
+            if (!file) return;
+
+            const btn = document.getElementById('split-btn');
+            const progressDiv = document.getElementById('split-progress');
+            const bar = document.getElementById('split-bar');
+            const status = document.getElementById('split-status');
+            const countDisplay = document.getElementById('split-count');
+            const resultsArea = document.getElementById('split-results-area');
+            const downloadAllBtn = document.getElementById('split-download-all');
+
+            btn.disabled = true;
+            progressDiv.style.display = 'block';
+            resultsArea.innerHTML = ''; // Clear previous results
+            downloadAllBtn.style.display = 'none';
+            bar.style.width = '0%';
+
+            const method = document.getElementById('split-method').value;
+            const maxLines = parseInt(document.getElementById('split-line-count').value) || 10000;
+            const maxSizeMB = parseFloat(document.getElementById('split-size-count').value) || 10;
+            const maxSizeBytes = maxSizeMB * 1024 * 1024;
+
+            // Store blobs to allow "Download All" later
+            let splitFiles = []; 
+
+            try {
+                const stream = file.stream();
+                const reader = stream.getReader();
+                const decoder = new TextDecoder();
+                
+                let buffer = "";
+                let totalRead = 0;
+                let fileIndex = 1;
+                let currentPartLines = [];
+                let currentPartSize = 0;
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    totalRead += value.length;
+                    const percent = Math.min(100, (totalRead / file.size) * 100);
+                    bar.style.width = percent + '%';
+                    status.textContent = `Processed: ${formatSize(totalRead)}`;
+
+                    const chunk = decoder.decode(value, { stream: true });
+                    buffer += chunk;
+                    
+                    const lines = buffer.split(/\r\n|\r|\n/);
+                    buffer = lines.pop(); 
+
+                    for (let line of lines) {
+                        const lineLen = line.length + 1;
+                        currentPartLines.push(line);
+                        currentPartSize += lineLen;
+
+                        let shouldSplit = false;
+                        if (method === 'lines' && currentPartLines.length >= maxLines) shouldSplit = true;
+                        if (method === 'size' && currentPartSize >= maxSizeBytes) shouldSplit = true;
+
+                        if (shouldSplit) {
+                            const content = currentPartLines.join('\n');
+                            const blob = new Blob([content], { type: 'text/plain' });
+                            const filename = `${file.name}_part_${fileIndex}.txt`;
+                            
+                            // Store blob
+                            splitFiles.push({ blob, filename });
+
+                            // Create Manual Button
+                            const btnPart = document.createElement('button');
+                            btnPart.className = 'split-part-btn';
+                            btnPart.textContent = `Part ${fileIndex}`;
+                            btnPart.onclick = () => triggerDownload(blob, filename);
+                            resultsArea.appendChild(btnPart);
+
+                            fileIndex++;
+                            countDisplay.textContent = `Parts: ${fileIndex}`;
+                            currentPartLines = [];
+                            currentPartSize = 0;
+                        }
+                    }
+                }
+
+                if (buffer.trim()) currentPartLines.push(buffer);
+
+                if (currentPartLines.length > 0) {
+                    const content = currentPartLines.join('\n');
+                    const blob = new Blob([content], { type: 'text/plain' });
+                    const filename = `${file.name}_part_${fileIndex}.txt`;
+                    
+                    splitFiles.push({ blob, filename });
+
+                    const btnPart = document.createElement('button');
+                    btnPart.className = 'split-part-btn';
+                    btnPart.textContent = `Part ${fileIndex}`;
+                    btnPart.onclick = () => triggerDownload(blob, filename);
+                    resultsArea.appendChild(btnPart);
+                }
+
+                countDisplay.textContent = `Parts: ${fileIndex}`;
+                showToast(`Finished! Split into ${fileIndex} parts.`);
+
+                // Setup Download All Button
+                if (splitFiles.length > 0) {
+                    downloadAllBtn.style.display = 'flex';
+                    downloadAllBtn.onclick = async () => {
+                        showToast("Starting download for all files...");
+                        for (let i = 0; i < splitFiles.length; i++) {
+                            triggerDownload(splitFiles[i].blob, splitFiles[i].filename);
+                            // 300ms delay to help browser accept multiple downloads
+                            await new Promise(r => setTimeout(r, 300));
+                        }
+                    };
+                }
+
+            } catch (e) {
+                console.error(e);
+                showToast("Error splitting file.");
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+    </script>
+</body>
+</html>
